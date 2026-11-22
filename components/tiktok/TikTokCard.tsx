@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { Play, X } from "lucide-react";
@@ -8,6 +8,19 @@ import { TikTokVideo } from "@/lib/tiktok";
 
 export function TikTokCard({ video }: { video: TikTokVideo }) {
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  const playerSrc =
+    `https://www.tiktok.com/player/v1/${video.videoId}` +
+    `?autoplay=1&loop=1&rel=0&music_info=0&description=0&native_context_menu=0`;
 
   return (
     <>
@@ -62,22 +75,33 @@ export function TikTokCard({ video }: { video: TikTokVideo }) {
               exit={{ scale: 0.92, opacity: 0 }}
               transition={{ type: "spring", stiffness: 240, damping: 24 }}
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-sm aspect-[9/16] rounded-3xl overflow-hidden bg-black"
+              className="space-y-3"
+              style={{ width: "min(24rem, calc(78vh * 9 / 16), 100%)" }}
             >
-              <button
-                onClick={() => setOpen(false)}
-                className="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-black/60 backdrop-blur flex items-center justify-center text-white hover:bg-black/80"
-                aria-label="Close"
+              <div className="relative aspect-[9/16] rounded-3xl overflow-hidden bg-black">
+                <button
+                  onClick={() => setOpen(false)}
+                  className="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-black/60 backdrop-blur flex items-center justify-center text-white hover:bg-black/80"
+                  aria-label="Close"
+                >
+                  <X size={18} />
+                </button>
+                <iframe
+                  key={video.videoId}
+                  src={playerSrc}
+                  title={video.title || "TikTok video"}
+                  className="w-full h-full"
+                  allow="autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write"
+                />
+              </div>
+              <a
+                href={video.url}
+                target="_blank"
+                rel="noreferrer"
+                className="block text-center text-xs uppercase tracking-widest text-sand/70 hover:text-terracotta transition"
               >
-                <X size={18} />
-              </button>
-              <iframe
-                src={`https://www.tiktok.com/embed/v2/${video.videoId}`}
-                className="w-full h-full"
-                allow="encrypted-media; fullscreen; picture-in-picture"
-                allowFullScreen
-                loading="lazy"
-              />
+                Not playing? Watch on TikTok ↗
+              </a>
             </motion.div>
           </motion.div>
         )}

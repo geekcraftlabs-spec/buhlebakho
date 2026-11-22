@@ -7,6 +7,7 @@ import { TikTokGallery } from "@/components/tiktok/TikTokGallery";
 import { BeadworkCorner } from "@/components/brand/BeadworkCorner";
 import { BeadworkDivider } from "@/components/brand/BeadworkDivider";
 import { Marquee } from "@/components/brand/Marquee";
+import { SiteFooter } from "@/components/brand/SiteFooter";
 import { CATEGORIES } from "@/lib/catalog";
 
 export const revalidate = 3600;
@@ -232,47 +233,7 @@ export default function Home() {
         </section>
 
         {/* FOOTER */}
-        <footer id="contact" className="px-6 py-16 border-t border-sand/10">
-          <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
-            <div className="space-y-2 text-center md:text-left">
-              <p className="font-display text-2xl text-sand">
-                Buhle <span className="text-terracotta">Bakho</span>
-              </p>
-              <p className="text-xs uppercase tracking-widest text-sand/40">
-                Your beauty · Your crown · Your rules
-              </p>
-            </div>
-            <div className="flex items-center gap-6 text-sm text-sand/60">
-              <a
-                href="https://www.instagram.com/kiara.lukhele_"
-                target="_blank"
-                rel="noreferrer"
-                className="hover:text-terracotta transition"
-              >
-                Instagram
-              </a>
-              <a
-                href="https://www.tiktok.com/@kiaramabuza"
-                target="_blank"
-                rel="noreferrer"
-                className="hover:text-terracotta transition"
-              >
-                TikTok
-              </a>
-              <a
-                href="https://wa.me/27682852438"
-                target="_blank"
-                rel="noreferrer"
-                className="hover:text-terracotta transition"
-              >
-                WhatsApp
-              </a>
-            </div>
-            <p className="text-xs text-sand/40">
-              © {new Date().getFullYear()} Buhle Bakho
-            </p>
-          </div>
-        </footer>
+        <SiteFooter />
       </main>
     </>
   );

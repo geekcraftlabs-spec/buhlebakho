@@ -1,3 +1,5 @@
+import saved from "./tiktok-data.json";
+
 export interface TikTokVideo {
   url: string;
   videoId: string;
@@ -8,55 +10,41 @@ export interface TikTokVideo {
   coverH: number;
 }
 
-// Fetch poster metadata from TikTok's oEmbed endpoint.
-// Runs server-side with a 24h cache.
+// Thumbnails and captions are saved into the project by
+// scripts/fetch-tiktok.mjs, so nothing is requested from TikTok while
+// the site is running. Re-run that script after changing the video lists
+// in lib/data.ts.
+const savedById = new Map<string, TikTokVideo>(
+  (saved as unknown as TikTokVideo[]).map((v) => [v.videoId, v])
+);
+
+export function getTikTokVideo(url: string): TikTokVideo | null {
+  const videoId = url.match(/video\/(\d+)/)?.[1];
+  if (!videoId) return null;
+
+  return (
+    savedById.get(videoId) ?? {
+      url,
+      videoId,
+      title: "",
+      author: "kiaramabuza",
+      cover: "",
+      coverW: 720,
+      coverH: 1280,
+    }
+  );
+}
+
 export async function fetchTikTokMetadata(
   url: string
 ): Promise<TikTokVideo | null> {
-  const match = url.match(/video\/(\d+)/);
-  const videoId = match?.[1];
-  if (!videoId) return null;
-
-  try {
-    const res = await fetch(
-      `https://www.tiktok.com/oembed?url=${encodeURIComponent(url)}`,
-      {
-        next: { revalidate: 86400 },
-        headers: {
-          "User-Agent":
-            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-          Accept: "application/json",
-        },
-      }
-    );
-
-    if (!res.ok) {
-      console.warn(`[tiktok] ${videoId} - HTTP ${res.status}`);
-      return null;
-    }
-
-    const data = await res.json();
-    const cover = (data.thumbnail_url as string) ?? "";
-    if (!cover) return null;
-
-    return {
-      url,
-      videoId,
-      title: (data.title as string) ?? "",
-      author: (data.author_name as string) ?? "kiaramabuza",
-      cover,
-      coverW: (data.thumbnail_width as number) ?? 720,
-      coverH: (data.thumbnail_height as number) ?? 1280,
-    };
-  } catch (err) {
-    console.warn(`[tiktok] ${videoId} failed:`, (err as Error).message);
-    return null;
-  }
+  return getTikTokVideo(url);
 }
 
 export async function fetchTikTokVideos(
   urls: string[]
 ): Promise<TikTokVideo[]> {
-  const results = await Promise.all(urls.map(fetchTikTokMetadata));
-  return results.filter((v): v is TikTokVideo => v !== null);
+  return urls
+    .map(getTikTokVideo)
+    .filter((v): v is TikTokVideo => v !== null);
 }
