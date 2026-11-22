@@ -46,12 +46,20 @@ export function TopBar() {
           </span>
         </Link>
 
-        <Link
-          href="/shop"
-          className="hidden sm:inline-flex items-center gap-2 text-xs uppercase tracking-widest bg-terracotta text-white px-5 py-2.5 rounded-full hover:bg-terracotta/90 transition"
-        >
-          Shop Now
-        </Link>
+        <div className="flex items-center gap-4">
+          <Link
+            href="/contact"
+            className="hidden sm:inline text-xs uppercase tracking-widest text-sand/70 hover:text-terracotta transition"
+          >
+            Contact
+          </Link>
+          <Link
+            href="/shop"
+            className="hidden sm:inline-flex items-center gap-2 text-xs uppercase tracking-widest bg-terracotta text-white px-5 py-2.5 rounded-full hover:bg-terracotta/90 transition"
+          >
+            Shop Now
+          </Link>
+        </div>
       </motion.header>
     </div>
   );

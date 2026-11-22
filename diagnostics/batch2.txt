@@ -1,0 +1,268 @@
+﻿
+===== lib/data.ts =====
+
+// ============================================
+// BUHLE BAKHO â€” STATIC DATA
+// Product catalog has moved to lib/catalog.ts
+// ============================================
+
+export const DELIVERY_FEE = 100;
+export const BUSINESS_NAME = "Buhle Bakho";
+export const TAGLINE = "Your beauty. Your crown. Your rules.";
+
+// ---------- TikTok URLs ----------
+export const TIKTOK_URLS = [
+  "https://www.tiktok.com/@kiaramabuza/video/7306432654386285830",
+  "https://www.tiktok.com/@kiaramabuza/video/7326505280202689797",
+  "https://www.tiktok.com/@kiaramabuza/video/7425543759238122757",
+  "https://www.tiktok.com/@kiaramabuza/video/7425543801160125702",
+  "https://www.tiktok.com/@kiaramabuza/video/7451927692494081285",
+];
+
+export const TATTOO_URLS = [
+  "https://www.tiktok.com/@kiaramabuza/video/7661215426101202197",
+  "https://www.tiktok.com/@kiaramabuza/video/7632720420445146388",
+  "https://www.tiktok.com/@kiaramabuza/video/7615930592865062164",
+  "https://www.tiktok.com/@kiaramabuza/video/7641552132705111317",
+];
+
+===== app/api/checkout/route.ts =====
+
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/db";
+import { createYocoCheckout } from "@/lib/yoco";
+import { validateAddress } from "@/lib/google-maps";
+import { generateOrderId } from "@/lib/utils";
+import { CartItem } from "@/types";
+import { DELIVERY_FEE } from "@/lib/data";
+import { Prisma } from "@prisma/client";
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const {
+      name,
+      whatsapp,
+      smsNumber,
+      address,
+      addressComponents,
+      items,
+    } = body as {
+      name: string;
+      whatsapp: string;
+      smsNumber: string;
+      address: string;
+      addressComponents?: {
+        streetNumber?: string;
+        route?: string;
+        suburb?: string;
+        city?: string;
+        province?: string;
+        postalCode?: string;
+      };
+      items: CartItem[];
+    };
+
+    if (!name || !whatsapp || !smsNumber || !address || !items?.length) {
+      return NextResponse.json(
+        { error: "Missing required fields." },
+        { status: 400 }
+      );
+    }
+
+    // Server-side address validation (skipped if GOOGLE_MAPS_SERVER_API_KEY not set)
+    let finalAddress = address;
+    try {
+      const validation = await validateAddress({
+        addressLines: [address],
+        locality: addressComponents?.city,
+        administrativeArea: addressComponents?.province,
+        postalCode: addressComponents?.postalCode,
+        countryCode: "ZA",
+      });
+
+      if (validation) {
+        if (!validation.verdict.addressComplete) {
+          console.warn(
+            "[checkout] address validation incomplete:",
+            validation.verdict
+          );
+        }
+        // Only use Google's formatted version if it's more complete
+        if (validation.formattedAddress) {
+          finalAddress = validation.formattedAddress;
+        }
+      }
+    } catch (err) {
+      console.warn("[checkout] address validation failed, using raw:", err);
+    }
+
+    const subtotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
+    const total = subtotal + DELIVERY_FEE;
+    const orderId = generateOrderId();
+
+    const baseUrl =
+      process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
+
+    // Create Yoco checkout
+    const checkout = await createYocoCheckout({
+      amount: total,
+      currency: "ZAR",
+      description: `Buhle Bakho order ${orderId}`,
+      successUrl: `${baseUrl}/thank-you/${orderId}`,
+      cancelUrl: `${baseUrl}/checkout?cancelled=1`,
+      metadata: {
+        orderId,
+        customerName: name,
+      },
+    });
+
+    await prisma.order.create({
+      data: {
+        id: orderId,
+        name,
+        whatsapp: normalizePhone(whatsapp),
+        email: null,
+        deliveryMethod: "door",
+        address: finalAddress,
+        smsNumber: normalizePhone(smsNumber),
+        items: items as unknown as Prisma.InputJsonValue,
+        subtotal,
+        deliveryFee: DELIVERY_FEE,
+        total,
+        status: "pending",
+        yocoCheckoutId: checkout.id,
+      },
+    });
+
+    return NextResponse.json({
+      orderId,
+      redirectUrl: checkout.redirectUrl,
+    });
+  } catch (err) {
+    console.error("[POST /api/checkout] error:", err);
+    return NextResponse.json(
+      { error: "Failed to create checkout", detail: String(err) },
+      { status: 500 }
+    );
+  }
+}
+
+function normalizePhone(phone: string): string {
+  const clean = phone.replace(/\D/g, "");
+  if (clean.startsWith("27")) return `+${clean}`;
+  if (clean.startsWith("0")) return `+27${clean.slice(1)}`;
+  return `+27${clean}`;
+}
+
+===== components/navigation/TopBar.tsx =====
+
+"use client";
+
+import Link from "next/link";
+import { motion } from "framer-motion";
+import { Flower2 } from "lucide-react";
+import { useScrolled } from "@/hooks/useScrolled";
+import { BUSINESS_NAME } from "@/lib/data";
+
+export function TopBar() {
+  const scrolled = useScrolled(120);
+
+  return (
+    <div className="pointer-events-none fixed top-0 left-0 right-0 z-50 flex justify-center px-4 pt-4">
+      <motion.header
+        initial={false}
+        animate={{
+          maxWidth: scrolled ? 760 : 1400,
+          paddingLeft: scrolled ? 20 : 12,
+          paddingRight: scrolled ? 20 : 12,
+          paddingTop: scrolled ? 10 : 18,
+          paddingBottom: scrolled ? 10 : 18,
+          borderRadius: scrolled ? 999 : 24,
+          backgroundColor: scrolled
+            ? "rgba(26, 15, 10, 0.92)"
+            : "rgba(26, 15, 10, 0)",
+          borderColor: scrolled
+            ? "rgba(245, 230, 211, 0.14)"
+            : "rgba(245, 230, 211, 0)",
+        }}
+        transition={{ type: "spring", stiffness: 260, damping: 30 }}
+        style={{
+          backdropFilter: scrolled ? "blur(16px)" : "none",
+          WebkitBackdropFilter: scrolled ? "blur(16px)" : "none",
+          borderWidth: 1,
+          borderStyle: "solid",
+        }}
+        className="pointer-events-auto w-full flex items-center justify-between"
+      >
+        <Link href="/" className="flex items-center gap-3 group">
+          <Flower2
+            size={22}
+            className="text-terracotta transition-transform group-hover:rotate-12 duration-500"
+          />
+          <span className="font-display text-lg text-sand tracking-tight">
+            {BUSINESS_NAME}
+          </span>
+        </Link>
+
+        <Link
+          href="/shop"
+          className="hidden sm:inline-flex items-center gap-2 text-xs uppercase tracking-widest bg-terracotta text-white px-5 py-2.5 rounded-full hover:bg-terracotta/90 transition"
+        >
+          Shop Now
+        </Link>
+      </motion.header>
+    </div>
+  );
+}
+
+===== components/shop/DeliveryButton.tsx =====
+
+"use client";
+
+import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Truck } from "lucide-react";
+import { DeliveryInfoModal } from "@/components/admin/DeliveryInfoModal";
+
+export function DeliveryButton() {
+  const [open, setOpen] = useState(false);
+  const [glowPulse, setGlowPulse] = useState(true);
+
+  return (
+    <>
+      <motion.button
+        initial={{ opacity: 0, y: -8 }}
+        animate={{ opacity: 1, y: 0 }}
+        onClick={() => {
+          setOpen(true);
+          setGlowPulse(false);
+        }}
+        className="relative inline-flex items-center gap-2 text-xs uppercase tracking-widest px-4 py-2.5 rounded-full border border-terracotta/40 text-terracotta hover:bg-terracotta/10 transition"
+      >
+        {/* Animated glow ring */}
+        <AnimatePresence>
+          {glowPulse && (
+            <motion.span
+              initial={{ scale: 1, opacity: 0.6 }}
+              animate={{
+                scale: [1, 1.4, 1],
+                opacity: [0.6, 0, 0.6],
+              }}
+              transition={{
+                duration: 2.2,
+                repeat: Infinity,
+                ease: "easeInOut",
+              }}
+              className="absolute inset-0 rounded-full border-2 border-terracotta/60 pointer-events-none"
+            />
+          )}
+        </AnimatePresence>
+        <Truck size={14} />
+        Delivery & Returns
+      </motion.button>
+
+      <DeliveryInfoModal open={open} onClose={() => setOpen(false)} />
+    </>
+  );
+}

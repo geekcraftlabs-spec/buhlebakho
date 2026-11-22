@@ -5,13 +5,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Home, ShoppingBag, Sparkles, ShoppingCart } from "lucide-react";
+import { Home, ShoppingBag, Sparkles, ShoppingCart, Mail } from "lucide-react";
 import { useCartStore, useCartCount } from "@/lib/store";
 
 const LINKS = [
   { href: "/", label: "Home", icon: Home },
   { href: "/shop", label: "Shop", icon: ShoppingBag },
   { href: "/her-story", label: "Her", icon: Sparkles },
+  { href: "/contact", label: "Contact", icon: Mail },
 ];
 
 export function MobileDock() {
@@ -36,7 +37,7 @@ export function MobileDock() {
       transition={{ type: "spring", stiffness: 260, damping: 25, delay: 0.3 }}
       className="lg:hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50"
     >
-      <div className="liquid-glass flex items-center gap-1 px-1.5 py-1.5 rounded-full">
+      <div className="liquid-glass flex items-center gap-0.5 px-1.5 py-1.5 rounded-full">
         {LINKS.map((link) => {
           const active =
             link.href === "/"
@@ -47,7 +48,7 @@ export function MobileDock() {
             <Link
               key={link.href}
               href={link.href}
-              className={`relative flex items-center gap-1.5 px-3.5 py-2.5 rounded-full text-xs transition-colors ${
+              className={`relative flex items-center gap-1.5 px-3 py-2.5 rounded-full text-xs transition-colors ${
                 active ? "text-white" : "text-sand/60 hover:text-sand"
               }`}
             >
@@ -67,7 +68,7 @@ export function MobileDock() {
         <button
           onClick={openCart}
           aria-label="Open cart"
-          className="relative flex items-center gap-1.5 px-3.5 py-2.5 rounded-full text-xs text-sand/60 hover:text-sand transition-colors"
+          className="relative flex items-center gap-1.5 px-3 py-2.5 rounded-full text-xs text-sand/60 hover:text-sand transition-colors"
         >
           <motion.div
             animate={pulse ? { scale: [1, 1.25, 1] } : { scale: 1 }}

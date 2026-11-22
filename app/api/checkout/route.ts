@@ -8,6 +8,14 @@ import { DELIVERY_FEE } from "@/lib/data";
 import { Prisma } from "@prisma/client";
 
 export async function POST(req: NextRequest) {
+  // Payments are OFF unless NEXT_PUBLIC_PAYMENTS_ENABLED is exactly "true".
+  if (process.env.NEXT_PUBLIC_PAYMENTS_ENABLED !== "true") {
+    return NextResponse.json(
+      { error: "Online payments are not open yet." },
+      { status: 503 }
+    );
+  }
+
   try {
     const body = await req.json();
     const {

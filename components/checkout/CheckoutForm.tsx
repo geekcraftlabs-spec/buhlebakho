@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { AddressInput } from "./AddressInput";
 
+const PAYMENTS_ENABLED = process.env.NEXT_PUBLIC_PAYMENTS_ENABLED === "true";
+
 interface AddressDetails {
   formatted: string;
   street: string;
@@ -35,12 +37,18 @@ export function CheckoutForm() {
   const [unitNumber, setUnitNumber] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showClosed, setShowClosed] = useState(false);
 
   const effectiveSms = sameAsWhatsApp ? whatsapp : smsNumber;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    if (!PAYMENTS_ENABLED) {
+      setShowClosed(true);
+      return;
+    }
 
     if (!name.trim()) return setError("Please enter your full name.");
     if (whatsapp.length !== 9)
@@ -241,6 +249,34 @@ export function CheckoutForm() {
       <p className="text-xs text-center text-sand/40">
         Secure payment via Yoco
       </p>
+
+      {showClosed && (
+        <div
+          className="fixed inset-0 z-[90] bg-black/80 backdrop-blur-sm flex items-center justify-center p-6"
+          onClick={() => setShowClosed(false)}
+        >
+          <div
+            className="bg-espresso border border-white/10 rounded-3xl p-8 max-w-sm w-full text-center space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="font-display text-3xl text-sand">
+              Payments open soon
+            </h3>
+            <p className="text-sand/60 text-sm leading-relaxed">
+              Online payments are currently awaiting payment provider approval.
+              We&apos;ll be live in a few days. Please check back soon, or
+              contact us on WhatsApp.
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowClosed(false)}
+              className="inline-flex items-center justify-center text-xs uppercase tracking-widest bg-terracotta text-white px-6 py-3 rounded-full hover:bg-terracotta/90 transition"
+            >
+              Okay
+            </button>
+          </div>
+        </div>
+      )}
     </form>
   );
 }
