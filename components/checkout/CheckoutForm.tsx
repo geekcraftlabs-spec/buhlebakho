@@ -247,7 +247,7 @@ export function CheckoutForm() {
       </Button>
 
       <p className="text-xs text-center text-sand/40">
-        Secure payment via Yoco
+        Secure payment via Peach Payments
       </p>
 
       {showClosed && (

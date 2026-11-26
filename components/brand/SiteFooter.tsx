@@ -139,9 +139,9 @@ export function SiteFooter() {
                 We share only what is needed with the people who help us serve
                 you: our courier, The Courier Guy, receives your name, address
                 and phone number to deliver your order. Payments are handled by
-                Yoco on its own secure payment page, so we never see or store
-                your card details. Our website hosting and database providers
-                also process the information on our behalf.
+                Peach Payments on its own secure payment page, so we never see
+                or store your card details. Our website hosting and database
+                providers also process the information on our behalf.
               </p>
             </Section>
 
@@ -186,8 +186,8 @@ export function SiteFooter() {
             <Section heading="Prices and payment">
               <p>
                 All prices are in South African rand (ZAR). Online payments are
-                processed securely by Yoco. Your order is confirmed once
-                payment has been received.
+                processed securely by Peach Payments. Your order is confirmed
+                once payment has been received.
               </p>
             </Section>
 
